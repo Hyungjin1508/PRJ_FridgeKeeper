@@ -1,0 +1,16 @@
+# 자동 인식되는 텍스트는 Linux 환경에 맞춰 LF로 체크아웃한다.
+* text=auto eol=lf
+
+# 주요 소스와 문서는 명시적으로 텍스트/LF로 관리한다.
+*.php text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.sql text eol=lf
+*.txt text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+.env.example text eol=lf
+Dockerfile text eol=lf

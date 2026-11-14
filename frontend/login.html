@@ -1,0 +1,181 @@
+<!doctype html>
+<html>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>로그인 페이지</title>
+<link
+    href='https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css'
+    rel='stylesheet'>
+<link href='#' rel='stylesheet'>
+<script type='text/javascript'
+    src='https://cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js'></script>
+<style>
+::-webkit-scrollbar {
+    width: 8px;
+}
+/* Track */
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+/* Handle */
+::-webkit-scrollbar-thumb {
+    background: #888;
+}
+
+/* Handle on hover */
+::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+body {
+    background-color: #f9f9fa;
+}
+
+.flex {
+    -webkit-box-flex: 1;
+    -ms-flex: 1 1 auto;
+    flex: 1 1 auto
+}
+
+@media ( max-width :991.98px) {
+    .padding {
+        padding: 1.5rem
+    }
+}
+
+@media ( max-width :767.98px) {
+    .padding {
+        padding: 1rem
+    }
+}
+
+.padding {
+    padding: 5rem
+}
+
+.card {
+    background: #fff;
+    border-width: 0;
+    border-radius: .25rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
+    margin-bottom: 1.5rem
+}
+
+.card-header {
+    background-color: transparent;
+    border-color: rgba(160, 175, 185, .15);
+    background-clip: padding-box
+}
+
+.card-body p:last-child {
+    margin-bottom: 0
+}
+
+.card-hide-body .card-body {
+    display: none
+}
+
+.form-check-input.is-invalid ~.form-check-label, .was-validated .form-check-input:invalid
+    ~.form-check-label {
+    color: #f54394
+}
+</style>
+</head>
+<body className='snippet-body'>
+    <div id="content" class="flex">
+        <div class="">
+
+            <div class="page-content page-container" id="page-content">
+                <div class="padding">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <strong>Login to your account</strong>
+                                </div>
+                                <div class="card-body">
+                                    <form>
+                                        <div class="form-group">
+                                            <label class="text-muted" for="myEmail">Email
+                                                address</label><input type="email" class="form-control"
+                                                id="myEmail" aria-describedby="emailHelp"
+                                                placeholder="Enter email"> <small id="emailHelp"
+                                                class="form-text text-muted">We don't share email
+                                                with anyone</small>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="text-muted" for="myPassword">Password</label><input
+                                                type="password" class="form-control"
+                                                id="myPassword" placeholder="Password"> <small
+                                                id="passwordHelp" class="form-text text-muted">your
+                                                password is saved in encrypted form</small>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Submit</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script type='text/javascript'
+        src='https://stackpath.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.bundle.min.js'></script>
+
+
+<script>
+$(function () {
+
+    // 페이지 접속 시 이미 로그인되어 있는지 확인
+    $.ajax({
+        url: "/user/check",
+        type: "GET",
+        dataType: "json",
+        success: function(data) {
+            if (data.result === "ok") {
+                window.location.href = "/";
+            }
+        }
+    });
+
+    // 로그인 폼 제출
+    $("form").on("submit", function(event) {
+        event.preventDefault();
+
+        const email = $("#myEmail").val();
+        const password = $("#myPassword").val();
+
+        $.ajax({
+            url: "/user/login",
+            type: "POST",
+            dataType: "json",
+            data: {
+                email: email,
+                password: password
+            },
+            success: function(data) {
+                alert(data.msg);
+
+                if (data.result === "ok") {
+                    window.location.href = "/";
+                }
+            },
+            error: function(xhr) {
+                const msg = xhr.responseJSON?.msg
+                    || "로그인 요청에 실패했습니다.";
+
+                alert(msg);
+                console.error("로그인 오류:", xhr.status);
+            }
+        });
+    });
+
+});
+</script>
+
+
+</body>
+</html>
