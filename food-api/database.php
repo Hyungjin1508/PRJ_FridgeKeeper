@@ -1,62 +1,75 @@
 <?php
+declare(strict_types=1);
 
-// 필수 값과 포트를 검증하며 설정값 자체는 응답이나 로그에 남기지 않는다.
-$mysqlRequiredEnv = function ($name) {
-    $value = getenv($name);
-    if ($value === false || trim($value) === '') {
-        $message = "Required environment variable missing: " . $name;
-        error_log($message);
-        http_response_code(500);
-        exit($message);
+function fk_db_connect(): mysqli
+{
+    // 접속값은 실행 시 주입한다. 예외 메시지에 실제 설정값을 넣지 않는다.
+    $host = fk_env('MYSQL_HOST');
+    $port = fk_port('MYSQL_PORT');
+    $database = fk_env('MYSQL_DATABASE');
+    $user = fk_env('MYSQL_USER');
+    $password = fk_env('MYSQL_PASSWORD');
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+    try {
+        $connection = mysqli_init();
+        $connection->options(MYSQLI_OPT_CONNECT_TIMEOUT, 5);
+        $connection->options(MYSQLI_OPT_READ_TIMEOUT, 5);
+        $connection->real_connect($host, $user, $password, $database, $port);
+        $connection->autocommit(true);
+        $connection->set_charset('utf8mb4');
+        // 사용자 입력이 없는 고정된 연결 설정이다. 데이터 쿼리는 모두 바인딩한다.
+        $connection->query("SET time_zone = '+00:00'");
+        $connection->query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        return $connection;
+    } catch (mysqli_sql_exception $error) {
+        throw new FoodApiError(503, 'SERVICE_UNAVAILABLE', '데이터 서비스를 잠시 사용할 수 없습니다.');
     }
-    return $value;
-};
-
-$mysqlRequiredPort = function ($name) use ($mysqlRequiredEnv) {
-    $value = $mysqlRequiredEnv($name);
-    if (!preg_match('/^[0-9]+$/D', $value) || strlen($value) > 5
-        || (int) $value < 1 || (int) $value > 65535) {
-        $message = "Invalid port environment variable: " . $name;
-        error_log($message);
-        http_response_code(500);
-        exit($message);
-    }
-    return (int) $value;
-};
-
-$mysql_host = $mysqlRequiredEnv('MYSQL_HOST');
-$mysql_port = $mysqlRequiredPort('MYSQL_PORT');
-$mysql_user = $mysqlRequiredEnv('MYSQL_USER');
-$mysql_password = $mysqlRequiredEnv('MYSQL_PASSWORD');
-$mysql_db = $mysqlRequiredEnv('MYSQL_DATABASE');
-
-// 기존 API의 $connection 변수를 유지하고 연결 오류의 상세 정보는 공개하지 않는다.
-try {
-    $connection = @mysqli_connect(
-        $mysql_host, $mysql_user, $mysql_password, $mysql_db, $mysql_port
-    );
-    if ($connection === false) {
-        throw new RuntimeException('MySQL connection failed');
-    }
-} catch (Throwable $error) {
-    error_log('MySQL connection failed; check configuration and server availability');
-    http_response_code(500);
-    exit('Database connection unavailable');
 }
 
-include_once("./redis_session.php");
+function fk_statement(mysqli $connection, string $sql, array $params = []): mysqli_stmt
+{
+    $statement = $connection->prepare($sql);
+    try {
+        if ($params) {
+            // 수량은 s로 바인딩하여 DECIMAL 정밀도를 보존하고 LIMIT/idx는 i로 바인딩한다.
+            $types = '';
+            foreach ($params as $value) {
+                $types .= is_int($value) ? 'i' : 's';
+            }
+            $statement->bind_param($types, ...$params);
+        }
+        $statement->execute();
+        return $statement;
+    } catch (Throwable $error) {
+        $statement->close();
+        throw $error;
+    }
+}
 
-// for testing connection
-#if($connection) {
-#  echo 'database is connected';
-#}
+function fk_rows(mysqli $connection, string $sql, array $params = []): array
+{
+    $statement = fk_statement($connection, $sql, $params);
+    try {
+        return $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+    } finally {
+        $statement->close();
+    }
+}
 
-/*
-CREATE TABLE task (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    description TEXT,
-    due_datetime DATETIME
-);
-*/
-?>
+function fk_transaction(mysqli $connection, callable $work, bool $readOnly = false): mixed
+{
+    $flags = $readOnly ? MYSQLI_TRANS_START_READ_ONLY | MYSQLI_TRANS_START_WITH_CONSISTENT_SNAPSHOT : 0;
+    $connection->begin_transaction($flags);
+    try {
+        $result = $work();
+        $connection->commit();
+        return $result;
+    } catch (Throwable $error) {
+        try {
+            $connection->rollback();
+        } catch (Throwable $ignored) {
+            // 최초 오류를 유지하며 드라이버 상세 정보는 출력하지 않는다.
+        }
+        throw $error;
+    }
+}

@@ -1,93 +1,83 @@
 <?php
-// 필수 값과 포트를 검증하며 설정값 자체는 응답이나 로그에 남기지 않는다.
-$redisRequiredEnv = function ($name) {
-    $value = getenv($name);
-    if ($value === false || trim($value) === '') {
-        $message = "Required environment variable missing: " . $name;
-        error_log($message);
-        http_response_code(500);
-        exit($message);
+declare(strict_types=1);
+
+final class FoodRedisSessionHandler implements SessionHandlerInterface
+{
+    public function __construct(private Redis $redis) {}
+
+    public function open(string $path, string $name): bool { return true; }
+    public function close(): bool { return true; }
+
+    public function read(string $id): string|false
+    {
+        $data = $this->redis->get('session:' . $id);
+        if ($data === false) {
+            return '';
+        }
+        if (!is_string($data)) {
+            throw new FoodApiError(401, 'AUTH_REQUIRED', '로그인이 필요합니다.');
+        }
+        fk_decode_session_strings($data);
+        return $data;
     }
-    return $value;
-};
 
-$redisRequiredPort = function ($name) use ($redisRequiredEnv) {
-    $value = $redisRequiredEnv($name);
-    if (!preg_match('/^[0-9]+$/D', $value) || strlen($value) > 5
-        || (int) $value < 1 || (int) $value > 65535) {
-        $message = "Invalid port environment variable: " . $name;
-        error_log($message);
-        http_response_code(500);
-        exit($message);
-    }
-    return (int) $value;
-};
-
-$redis_host = $redisRequiredEnv('REDIS_HOST');
-$redis_port = $redisRequiredPort('REDIS_PORT');
-
-// 세션 쿠키 이름과 Redis 기본 DB는 기존 Python/PHP 공유 규칙을 유지한다.
-session_name("GCTASKID");
-try {
-    $redis = new Redis();
-    if (!@$redis->connect($redis_host, $redis_port)) {
-        throw new RuntimeException('Redis connection failed');
-    }
-} catch (Throwable $error) {
-    error_log('Redis connection failed; check configuration and server availability');
-    http_response_code(500);
-    exit('Session storage unavailable');
-}
-
-// 세션 핸들러 설정
-session_set_save_handler(
-    // open($save_path, $session_name)
-    // 세션이 처음 시작될 때 호출됨 (session_start() 시점)
-    // 파일 기반 세션이라면 세션 저장 경로를 열지만, Redis는 이미 연결되어 있으므로 특별한 작업 필요 없음
-    function ($save_path, $session_name) use ($redis) {
-        // $save_path : 세션 파일 저장 경로 (Redis에서는 무시)
-        // $session_name : 세션 이름 (보통 PHPSESSID)
-        return true; // 정상적으로 열렸음을 반환
-    },
-
-    // close()
-    // 세션 처리가 끝날 때 (스크립트 종료 시) 호출됨
-    // Redis 연결 종료나 정리 작업을 수행할 수 있으나, 여기서는 생략
-    function () use ($redis) {
-        return true; // 특별한 종료 작업 없음
-    },
-
-    // read($session_id)
-    // 세션 시작 시, 기존 세션 데이터를 읽기 위해 호출됨
-    // Redis에 저장된 "session:<세션ID>" 키에서 세션 데이터를 가져옴
-    function ($session_id) use ($redis) {
-        // $session_id : 현재 세션을 식별하는 고유 ID
-        $data = $redis->get("session:$session_id"); // Redis에서 세션 데이터 읽기
-        return $data ? $data : '';                  // 데이터가 없으면 빈 문자열 반환
-    },
-
-    // write($session_id, $session_data)
-    // 스크립트 종료 시 세션이 변경되었다면 호출됨
-    // 세션 데이터를 Redis에 저장함 (유효기간 3600초 = 1시간)
-    function ($session_id, $session_data) use ($redis) {
-        // setex(key, TTL, value) : TTL(초) 동안 유효한 키 저장
-        return $redis->setex("session:$session_id", 3600, $session_data);
-    },
-
-    // destroy($session_id)
-    // session_destroy()가 호출될 때 실행됨
-    // Redis에서 해당 세션 키를 삭제
-    function ($session_id) use ($redis) {
-        return $redis->del("session:$session_id");
-    },
-
-    // gc($maxlifetime)
-    // 오래된 세션 데이터를 정리하는 가비지 컬렉션 단계
-    // Redis는 TTL(유효기간)로 자동 만료되므로 별도 처리 불필요
-    function ($maxlifetime) use ($redis) {
+    public function write(string $id, string $data): bool
+    {
+        // 기존 TTL 3600초 갱신은 유지한다. XX를 사용하여 동시 로그아웃/만료로
+        // 삭제된 키를 늦은 PHP 요청이 SETEX로 다시 생성하는 것을 방지한다.
+        if (!$this->redis->set('session:' . $id, $data, ['xx', 'ex' => 3600])) {
+            throw new FoodApiError(401, 'AUTH_REQUIRED', '로그인이 필요합니다.');
+        }
         return true;
     }
-);
 
-// 등록된 핸들러를 활성화하려면 session_start() 호출 필요
-// 이후 $_SESSION에 저장되는 값은 Redis를 통해 관리됨
+    public function destroy(string $id): bool
+    {
+        $this->redis->del('session:' . $id);
+        return true;
+    }
+
+    public function gc(int $max_lifetime): int|false { return 0; }
+}
+
+function fk_session_identity(): array
+{
+    $id = $_COOKIE['GCTASKID'] ?? null;
+    if (!is_string($id) || preg_match('/\A[A-Za-z0-9,-]{22,128}\z/', $id) !== 1) {
+        throw new FoodApiError(401, 'AUTH_REQUIRED', '로그인이 필요합니다.');
+    }
+    $redis = new Redis();
+    if (!$redis->connect(fk_env('REDIS_HOST'), fk_port('REDIS_PORT'), 3.0, null, 0, 3.0)) {
+        throw new FoodApiError(503, 'SERVICE_UNAVAILABLE', '세션 서비스를 잠시 사용할 수 없습니다.');
+    }
+    $redis->setOption(Redis::OPT_SERIALIZER, Redis::SERIALIZER_NONE);
+    $redis->select(0); // FastAPI의 기존 Redis 기본 DB와 동일하다.
+    ini_set('session.serialize_handler', 'php');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.use_trans_sid', '0');
+    ini_set('session.lazy_write', '0');
+    ini_set('session.gc_probability', '0');
+    session_name('GCTASKID');
+    session_set_cookie_params(['path' => '/', 'httponly' => true, 'samesite' => 'Lax',
+                              'secure' => fk_cookie_secure()]);
+    session_set_save_handler(new FoodRedisSessionHandler($redis), false);
+    session_id($id);
+    if (!@session_start()) {
+        throw new FoodApiError(401, 'AUTH_REQUIRED', '로그인이 필요합니다.');
+    }
+    $email = $_SESSION['useremail'] ?? null;
+    $name = $_SESSION['username'] ?? null;
+    if (!is_string($email) || !is_string($name) || preg_match('//u', $email . $name) !== 1
+        || fk_trim($email) === '' || fk_trim($name) === ''
+        || fk_text_length($email) > 254 || fk_text_length($name) > 100
+        || preg_match('/[\p{Cc}\p{Cs}]/u', $email . $name) !== 0) {
+        session_abort();
+        throw new FoodApiError(401, 'AUTH_REQUIRED', '로그인이 필요합니다.');
+    }
+    $identity = ['email' => $email, 'username' => $name];
+    // JSON 출력 전에 쓰기를 종료한다. 종료 시점 Redis 장애도 정상적인 JSON 503으로 처리한다.
+    if (!session_write_close()) {
+        throw new FoodApiError(503, 'SERVICE_UNAVAILABLE', '세션 서비스를 잠시 사용할 수 없습니다.');
+    }
+    return $identity;
+}

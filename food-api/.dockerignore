@@ -1,0 +1,17 @@
+# 허용 목록에 있는 배포 파일만 빌드 컨텍스트에 포함한다.
+**
+!Dockerfile
+!.dockerignore
+!api.php
+!validation.php
+!database.php
+!redis_session.php
+!food_repository.php
+!foods-list.php
+!food-add.php
+!food-single.php
+!food-edit.php
+!food-delete.php
+!food-search.php
+!apache-food.conf
+!php-food.ini

@@ -1,5 +1,7 @@
-fastapi
-uvicorn
-redis
-pymysql
-python-multipart
+fastapi==0.163.0
+uvicorn==0.54.0
+redis==7.4.1
+PyMySQL[rsa]==1.2.4
+python-multipart==0.0.33
+argon2-cffi==25.1.0
+email-validator==2.4.0
