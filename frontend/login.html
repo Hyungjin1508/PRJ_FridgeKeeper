@@ -1,181 +1,38 @@
 <!doctype html>
-<html>
+<html lang="ko">
 <head>
-<meta charset='utf-8'>
-<meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>로그인 페이지</title>
-<link
-    href='https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css'
-    rel='stylesheet'>
-<link href='#' rel='stylesheet'>
-<script type='text/javascript'
-    src='https://cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js'></script>
-<style>
-::-webkit-scrollbar {
-    width: 8px;
-}
-/* Track */
-::-webkit-scrollbar-track {
-    background: #f1f1f1;
-}
-
-/* Handle */
-::-webkit-scrollbar-thumb {
-    background: #888;
-}
-
-/* Handle on hover */
-::-webkit-scrollbar-thumb:hover {
-    background: #555;
-}
-
-body {
-    background-color: #f9f9fa;
-}
-
-.flex {
-    -webkit-box-flex: 1;
-    -ms-flex: 1 1 auto;
-    flex: 1 1 auto
-}
-
-@media ( max-width :991.98px) {
-    .padding {
-        padding: 1.5rem
-    }
-}
-
-@media ( max-width :767.98px) {
-    .padding {
-        padding: 1rem
-    }
-}
-
-.padding {
-    padding: 5rem
-}
-
-.card {
-    background: #fff;
-    border-width: 0;
-    border-radius: .25rem;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
-    margin-bottom: 1.5rem
-}
-
-.card-header {
-    background-color: transparent;
-    border-color: rgba(160, 175, 185, .15);
-    background-clip: padding-box
-}
-
-.card-body p:last-child {
-    margin-bottom: 0
-}
-
-.card-hide-body .card-body {
-    display: none
-}
-
-.form-check-input.is-invalid ~.form-check-label, .was-validated .form-check-input:invalid
-    ~.form-check-label {
-    color: #f54394
-}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="FridgeKeeper에서 식재료를 기록하고 소비기한을 관리하세요.">
+  <meta name="theme-color" content="#e8f5ef">
+  <title>로그인 · FridgeKeeper</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/api.js" defer></script>
+  <script src="/auth.js" defer></script>
 </head>
-<body className='snippet-body'>
-    <div id="content" class="flex">
-        <div class="">
+<body data-page="login" class="auth-page">
+  <noscript><p class="noscript">FridgeKeeper를 사용하려면 브라우저에서 JavaScript를 허용해 주세요.</p></noscript>
+  <main class="auth-layout">
+    <section class="auth-story" aria-label="FridgeKeeper 소개">
+      <a class="brand" href="/"><span class="brand-mark"><svg aria-hidden="true"><use href="/assets/icons.svg#fridge"></use></svg></span><span>Fridge<span class="brand-light">Keeper</span></span></a>
+      <div class="auth-story-content"><p class="eyebrow">A FRESHER WAY TO EVERYDAY</p><h1>신선함은 기억보다<br>기록에 맡겨요<span class="heading-dot">.</span></h1><p>냉장고 속 작은 식재료 하나까지.<br>소비기한을 챙기고, 낭비 없는 하루를 시작하세요.</p><img class="fridge-illustration" src="/assets/fridge-illustration.svg" width="440" height="340" alt="식재료와 초록 식물이 함께 있는 민트색 냉장고 일러스트"></div>
+      <p class="auth-story-foot"><svg aria-hidden="true"><use href="/assets/icons.svg#leaf"></use></svg>작은 기록, 더 신선한 일상.</p>
+    </section>
+    <section class="auth-content" aria-labelledby="auth-title"><div class="auth-card">
+      <span class="auth-welcome"><svg aria-hidden="true"><use href="/assets/icons.svg#leaf"></use></svg>FRESH START</span><h2 id="auth-title">로그인</h2><p class="auth-description">다시 만나 반가워요. 오늘의 냉장고를 확인해 볼까요?</p>
+      <p id="auth-message" class="form-message" role="alert" hidden></p>
+      <form id="auth-form" novalidate>
+        <fieldset id="auth-fields"><legend class="sr-only">로그인 정보</legend>
 
-            <div class="page-content page-container" id="page-content">
-                <div class="padding">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="card">
-                                <div class="card-header">
-                                    <strong>Login to your account</strong>
-                                </div>
-                                <div class="card-body">
-                                    <form>
-                                        <div class="form-group">
-                                            <label class="text-muted" for="myEmail">Email
-                                                address</label><input type="email" class="form-control"
-                                                id="myEmail" aria-describedby="emailHelp"
-                                                placeholder="Enter email"> <small id="emailHelp"
-                                                class="form-text text-muted">We don't share email
-                                                with anyone</small>
-                                        </div>
-                                        <div class="form-group">
-                                            <label class="text-muted" for="myPassword">Password</label><input
-                                                type="password" class="form-control"
-                                                id="myPassword" placeholder="Password"> <small
-                                                id="passwordHelp" class="form-text text-muted">your
-                                                password is saved in encrypted form</small>
-                                        </div>
-                                        <button type="submit" class="btn btn-primary">Submit</button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <script type='text/javascript'
-        src='https://stackpath.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.bundle.min.js'></script>
-
-
-<script>
-$(function () {
-
-    // 페이지 접속 시 이미 로그인되어 있는지 확인
-    $.ajax({
-        url: "/user/check",
-        type: "GET",
-        dataType: "json",
-        success: function(data) {
-            if (data.result === "ok") {
-                window.location.href = "/";
-            }
-        }
-    });
-
-    // 로그인 폼 제출
-    $("form").on("submit", function(event) {
-        event.preventDefault();
-
-        const email = $("#myEmail").val();
-        const password = $("#myPassword").val();
-
-        $.ajax({
-            url: "/user/login",
-            type: "POST",
-            dataType: "json",
-            data: {
-                email: email,
-                password: password
-            },
-            success: function(data) {
-                alert(data.msg);
-
-                if (data.result === "ok") {
-                    window.location.href = "/";
-                }
-            },
-            error: function(xhr) {
-                const msg = xhr.responseJSON?.msg
-                    || "로그인 요청에 실패했습니다.";
-
-                alert(msg);
-                console.error("로그인 오류:", xhr.status);
-            }
-        });
-    });
-
-});
-</script>
-
-
+          <div class="field"><label for="auth-email">이메일</label><input id="auth-email" name="email" type="email" autocomplete="username" maxlength="254" placeholder="you@example.com" required aria-describedby="email-error"><p id="email-error" class="field-error" data-error="email"></p></div>
+          <div class="field"><label for="auth-password">비밀번호</label><div class="password-input"><input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="password-hint password-error" placeholder="비밀번호를 입력해 주세요"><button id="password-toggle" class="password-toggle" type="button" aria-label="비밀번호 표시" aria-pressed="false">보기</button></div><p id="password-hint" class="field-hint">가입할 때 사용한 비밀번호를 입력해 주세요.</p><p id="password-error" class="field-error" data-error="password"></p></div>
+        </fieldset>
+        <button id="auth-submit" class="button primary auth-submit" type="submit">로그인<svg aria-hidden="true"><use href="/assets/icons.svg#arrow-right"></use></svg></button>
+      </form>
+      <div id="register-success" class="register-success" role="status" hidden><span class="success-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#check"></use></svg></span><h3>나만의 냉장고가 준비됐어요!</h3><p>가입한 이메일과 비밀번호로 로그인해 주세요.</p><a class="button primary" href="/login.html">로그인하러 가기</a></div>
+      <p class="auth-switch"><span>아직 FridgeKeeper가 처음인가요?</span> <a href="/register.html">회원가입</a></p><p class="auth-bottom-note"><svg aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>나의 냉장고는 나만 볼 수 있어요.</p>
+    </div><footer class="auth-footer">FridgeKeeper · A little care, less waste.</footer></section>
+  </main>
 </body>
 </html>

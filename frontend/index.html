@@ -1,108 +1,80 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="ko">
 <head>
-<meta charset="UTF-8">
-<title>Todo App</title>
-<!-- BOOTSTRAP 4  -->
-<link rel="stylesheet" href="https://bootswatch.com/4/lux/bootstrap.min.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="식재료를 기록하고 소비기한을 확인하는 나만의 냉장고, FridgeKeeper">
+  <meta name="theme-color" content="#e8f5ef">
+  <title>나의 냉장고 · FridgeKeeper</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/api.js" defer></script>
+  <script src="/app.js" defer></script>
 </head>
-<body>
-    <!-- NAVIGATION  -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-        <a class="navbar-brand" href="#">Tasks App</a>
-        <button class="navbar-toggler" type="button" data-toggle="collapse"
-            data-target="#navbarSupportedContent"
-            aria-controls="navbarSupportedContent" aria-expanded="false"
-            aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-            <ul class="navbar-nav ml-auto">
-                <form class="form-inline my-2 my-lg-0">
-                    <input name="search" id="search" class="form-control mr-sm-2"
-                        type="search" placeholder="Search" aria-label="Search">
-                    <button class="btn btn-success my-2 my-sm-0" type="submit">Search</button>
-                </form>
-        </div>
-    </nav>
-    <div class="container">
-        <div class="row p-4">
-            <div class="col-md-5">
-                <div class="card">
-                    <div class="card-body">
-                        <!-- FORM TO ADD TASKS -->
-                        <form id="task-form">
-                            <div class="form-group">
-                                <input type="text" id="name" placeholder="Task Name"
-                                    class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <textarea id="description" cols="30" rows="10"
-                                    class="form-control" placeholder="Task Description"></textarea>
-                            </div>
-                            <input type="hidden" id="taskId">
-                            <button type="submit"
-                                class="btn btn-primary btn-block text-center">Save Task
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-            <!-- TABLE  -->
-            <div class="col-md-7">
-                <div class="card my-4" id="task-result">
-                    <div class="card-body">
-                        <!-- SEARCH -->
-                        <ul id="container"></ul>
-                    </div>
-                </div>
-                <table class="table table-bordered table-sm">
-                    <thead>
-                        <tr>
-                            <td>Id</td>
-                            <td>Task Name</td>
-                            <td>Task Description</td>
-                        </tr>
-                    </thead>
-                    <tbody id="tasks"></tbody>
-                </table>
-                <div><button id="logout" class="btn btn-warning">로그아웃</button></div>
-            </div>
-        </div>
+<body data-page="dashboard">
+  <a class="skip-link" href="#main-content">본문으로 이동</a>
+  <noscript><p class="noscript">FridgeKeeper를 사용하려면 브라우저에서 JavaScript를 허용해 주세요.</p></noscript>
+  <section id="session-screen" class="session-screen" aria-live="polite">
+    <span class="brand-mark"><svg aria-hidden="true"><use href="/assets/icons.svg#fridge"></use></svg></span>
+    <h1 id="session-title">냉장고를 준비하고 있어요</h1>
+    <p id="session-description">로그인 상태를 확인하고 있습니다.</p>
+    <button id="session-retry" class="button primary" type="button" hidden>다시 확인</button>
+    <a id="session-login" class="text-link" href="/login.html" hidden>로그인 화면으로 이동</a>
+  </section>
+  <div id="app-shell" class="app-shell" hidden>
+    <aside class="sidebar" aria-label="주 메뉴">
+      <a class="brand" href="/" aria-label="FridgeKeeper 나의 냉장고">
+        <span class="brand-mark"><svg aria-hidden="true"><use href="/assets/icons.svg#fridge"></use></svg></span>
+        <span>Fridge<span class="brand-light">Keeper</span></span>
+      </a>
+      <p class="nav-label">MY SPACE</p>
+      <nav class="side-nav"><a class="nav-item current" href="/" aria-current="page"><svg aria-hidden="true"><use href="/assets/icons.svg#grid"></use></svg>나의 냉장고</a></nav>
+      <div class="sidebar-note"><svg aria-hidden="true"><use href="/assets/icons.svg#leaf"></use></svg><strong>잘 챙긴 한 끼의 시작</strong><p>냉장고 속 식재료를 기억하고,<br>신선할 때 맛있게 즐겨요.</p></div>
+      <p class="sidebar-foot">A little care, less waste.</p>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <span class="topbar-context">나의 공간 <span aria-hidden="true">/</span> <strong>냉장고</strong></span>
+        <div class="account"><span id="user-avatar" class="avatar" aria-hidden="true"></span><span><strong id="user-name"></strong><span class="account-caption">오늘도 신선한 하루</span></span><button id="logout-button" class="icon-button logout-button" type="button" aria-label="로그아웃" title="로그아웃"><svg aria-hidden="true"><use href="/assets/icons.svg#logout"></use></svg></button></div>
+      </header>
+      <main id="main-content" class="main-content" tabindex="-1">
+        <section class="page-heading"><div><p class="eyebrow">FRESH FOOD, BETTER EVERYDAY</p><h1>나의 냉장고<span class="heading-dot" aria-hidden="true">.</span></h1><p class="page-description">작은 기록으로, 식재료의 신선함을 오래 지켜요.</p></div><button class="button primary" type="button" data-open-add><svg aria-hidden="true"><use href="/assets/icons.svg#plus"></use></svg>식재료 등록</button></section>
+        <div id="page-notice" class="notice" role="alert" hidden><p id="page-notice-text"></p><button id="notice-dismiss" class="icon-button" type="button" aria-label="알림 닫기"><svg aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button></div>
+        <section class="stats-grid" aria-label="전체 식재료 현황" aria-busy="true" id="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>전체 식재료</span><span class="stat-icon mint"><svg aria-hidden="true"><use href="/assets/icons.svg#fridge"></use></svg></span></div><p class="stat-number"><strong id="total-count">—</strong><span>개</span></p><p class="stat-description">우리 집 냉장고 한눈에 보기</p></article>
+          <article class="stat-card"><div class="stat-top"><span>소비기한 임박</span><span class="stat-icon amber"><svg aria-hidden="true"><use href="/assets/icons.svg#clock"></use></svg></span></div><p class="stat-number"><strong id="soon-count">—</strong><span>개</span></p><p class="stat-description"><span class="legend-dot soon"></span>오늘부터 3일 이내</p></article>
+          <article class="stat-card"><div class="stat-top"><span>소비기한 만료</span><span class="stat-icon rose"><svg aria-hidden="true"><use href="/assets/icons.svg#alert"></use></svg></span></div><p class="stat-number"><strong id="expired-count">—</strong><span>개</span></p><p class="stat-description"><span class="legend-dot expired"></span>소비기한이 지난 식재료</p></article>
+        </section>
+        <div class="inventory-meta"><p id="freshness-note"><svg aria-hidden="true"><use href="/assets/icons.svg#leaf"></use></svg><span id="freshness-text">식재료 현황을 확인하고 있어요.</span></p><div class="date-refresh"><span id="as-of-date">기준 날짜 확인 중</span><button id="refresh-button" class="text-button" type="button"><svg aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>새로고침</button></div></div>
+        <section class="inventory-panel" aria-labelledby="inventory-title">
+          <div class="panel-heading"><div><h2 id="inventory-title">식재료 보관함 <span id="list-count" class="count-chip">—</span></h2><p>소비기한이 가까운 순서로 보여드려요.</p></div><form id="search-form" class="search-form" role="search"><label class="sr-only" for="search-input">식재료 이름 검색</label><svg aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg><input id="search-input" name="q" type="search" placeholder="식재료 이름으로 검색" maxlength="200" autocomplete="off" aria-describedby="search-hint"><button class="button search-button" type="submit">검색</button></form></div>
+          <div class="inventory-toolbar"><div class="filter-group" role="group" aria-label="소비기한 상태 필터"><button class="filter-button active" type="button" data-filter="all" aria-pressed="true">전체</button><button class="filter-button" type="button" data-filter="soon" aria-pressed="false"><span class="legend-dot soon"></span>임박</button><button class="filter-button" type="button" data-filter="expired" aria-pressed="false"><span class="legend-dot expired"></span>만료</button><button class="filter-button" type="button" data-filter="normal" aria-pressed="false">여유</button></div><p id="search-hint">이름의 앞부분으로 검색할 수 있어요.</p></div>
+          <div id="search-summary" class="search-summary" hidden><span id="search-summary-text"></span><button id="clear-search" class="text-button" type="button">검색 초기화<svg aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button></div>
+          <div id="list-region" class="list-region" aria-busy="true">
+            <div id="list-state" class="list-state" role="status" aria-live="polite"><span id="state-icon" class="empty-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#fridge"></use></svg></span><h3 id="state-title">식재료를 불러오고 있어요</h3><p id="state-description">잠시만 기다려 주세요.</p><button id="state-action" class="button secondary" type="button" hidden>다시 불러오기</button></div>
+            <div id="food-table-wrap" class="food-table-wrap" hidden><table class="food-table"><caption class="sr-only">사용자별 식재료 이름, 수량, 보관 위치, 소비기한 및 관리</caption><thead><tr><th scope="col">식재료</th><th scope="col">수량</th><th scope="col">보관 위치</th><th scope="col">소비기한</th><th scope="col">상태</th><th scope="col" class="actions-heading">관리</th></tr></thead><tbody id="food-rows"></tbody></table></div>
+          </div>
+          <div id="pagination" class="pagination" hidden><p id="page-range"></p><div><button id="previous-page" class="icon-button" type="button" aria-label="이전 페이지"><svg aria-hidden="true"><use href="/assets/icons.svg#arrow-left"></use></svg></button><span id="page-number" aria-live="polite"></span><button id="next-page" class="icon-button" type="button" aria-label="다음 페이지"><svg aria-hidden="true"><use href="/assets/icons.svg#arrow-right"></use></svg></button></div></div>
+        </section>
+        <footer class="page-footer"><span>FridgeKeeper</span><p>오늘의 작은 기록이, 내일의 낭비를 줄여요.</p></footer>
+      </main>
     </div>
-    <script src="https://code.jquery.com/jquery-3.3.1.min.js"
-        integrity="sha256-FgpCb/KJQlLNfOu91ta32o/NMZxltwRo8QtmkMRdAu8="
-        crossorigin="anonymous"></script>
-
-<script>
-$(function() {
-
-    $("#logout").on("click", function(event) {
-        event.preventDefault();
-
-        $.ajax({
-            url: "/user/logout",
-            type: "POST",
-            dataType: "json",
-            success: function(data) {
-                if (data.result === "ok") {
-                    alert(data.msg);
-                    window.location.href = "/login.html";
-                } else {
-                    alert(data.msg);
-                }
-            },
-            error: function(xhr) {
-                console.error("로그아웃 오류:", xhr.status);
-                alert("로그아웃 요청에 실패했습니다.");
-            }
-        });
-    });
-
-});
-</script>
-
-    <!-- Frontend Logic -->
-    <script src="app.js"></script>
+  </div>
+  <dialog id="food-dialog" class="modal" aria-labelledby="food-dialog-title" aria-describedby="food-dialog-description">
+    <div class="modal-heading"><span class="modal-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#fridge"></use></svg></span><button id="close-food-dialog" class="icon-button" type="button" aria-label="식재료 입력 창 닫기"><svg aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button></div>
+    <h2 id="food-dialog-title">새 식재료 등록</h2><p id="food-dialog-description" class="modal-description">냉장고에 새로 들어온 식재료를 기록해 주세요.</p>
+    <p id="food-form-message" class="form-message" role="alert" hidden></p>
+    <form id="food-form" novalidate>
+      <fieldset id="food-fields"><legend class="sr-only">식재료 정보</legend>
+        <div class="field"><label for="food-name">식재료명 <span class="required-text">필수</span></label><input id="food-name" name="food_name" type="text" maxlength="200" placeholder="예: 우유, 달걀, 양파" required aria-describedby="food-name-error"><p id="food-name-error" class="field-error" data-error="food_name"></p></div>
+        <div class="form-grid"><div class="field"><label for="food-quantity">수량</label><input id="food-quantity" name="quantity" type="text" inputmode="decimal" placeholder="예: 1.5" required aria-describedby="quantity-hint quantity-error"><p id="quantity-hint" class="field-hint">0보다 큰 값 · 소수점 최대 3자리</p><p id="quantity-error" class="field-error" data-error="quantity"></p></div><div class="field"><label for="food-unit">단위</label><select id="food-unit" name="unit" required aria-describedby="unit-error"><option value="개">개</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="L">L</option></select><p id="unit-error" class="field-error" data-error="unit"></p></div></div>
+        <div class="field"><label for="food-storage">보관 위치</label><select id="food-storage" name="storage_location" required aria-describedby="storage-error"><option value="냉장">냉장</option><option value="냉동">냉동</option><option value="실온">실온</option></select><p id="storage-error" class="field-error" data-error="storage_location"></p></div>
+        <div class="field"><label for="food-expiration">소비기한</label><input id="food-expiration" name="expiration_date" type="date" min="1000-01-01" max="9999-12-31" required aria-describedby="expiration-hint expiration-error"><p id="expiration-hint" class="field-hint">입력한 날짜를 기준으로 D-Day를 알려드려요.</p><p id="expiration-error" class="field-error" data-error="expiration_date"></p></div>
+      </fieldset>
+      <div class="modal-actions"><button id="cancel-food-dialog" class="button secondary" type="button">취소</button><button id="save-food" class="button primary" type="submit">등록하기</button></div>
+    </form><button id="food-reconcile" class="text-button reconcile-button" type="button" hidden>입력 창을 닫고 목록에서 확인하기</button>
+  </dialog>
+  <dialog id="delete-dialog" class="modal delete-modal" aria-labelledby="delete-title" aria-describedby="delete-description"><div class="modal-heading"><span class="modal-icon danger"><svg aria-hidden="true"><use href="/assets/icons.svg#trash"></use></svg></span><button id="close-delete-dialog" class="icon-button" type="button" aria-label="삭제 확인 창 닫기"><svg aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button></div><h2 id="delete-title">이 식재료를 삭제할까요?</h2><p id="delete-description" class="modal-description"><strong id="delete-food-name"></strong> 항목이 보관함에서 삭제됩니다. 삭제 후에는 되돌릴 수 없어요.</p><p id="delete-message" class="form-message" role="alert" hidden></p><div class="modal-actions"><button id="cancel-delete-dialog" class="button secondary" type="button">취소</button><button id="confirm-delete" class="button danger-button" type="button">삭제하기</button></div><button id="delete-reconcile" class="text-button reconcile-button" type="button" hidden>목록으로 돌아가 확인하기</button></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden><svg aria-hidden="true"><use href="/assets/icons.svg#check"></use></svg><span id="toast-text"></span></div>
 </body>
 </html>

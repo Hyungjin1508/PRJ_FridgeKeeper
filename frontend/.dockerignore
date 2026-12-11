@@ -1,0 +1,16 @@
+# frontend만 컨텍스트로 사용하고 배포에 필요한 파일만 허용한다.
+**
+!Dockerfile
+!.dockerignore
+!nginx.conf
+!index.html
+!login.html
+!register.html
+!styles.css
+!api.js
+!auth.js
+!app.js
+!assets/
+!assets/icons.svg
+!assets/favicon.svg
+!assets/fridge-illustration.svg

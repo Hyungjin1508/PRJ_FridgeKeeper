@@ -298,7 +298,9 @@ def register_user(data: dict) -> dict:
             "email": data["email"], "username": data["name"]}
 
 
+# [REPORT-CAPTURE-01 START] 인증 API 로그인 및 Redis 세션 생성·인증 확인
 def login_user(data: dict, previous_session_id: str | None) -> tuple[dict, str]:
+    # POST /login: 이메일을 바인딩해 사용자를 조회한 뒤 Argon2id 해시를 검증한다.
     with db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT `idx`, `name`, `email`, `pass` FROM `user` WHERE `email`=%s LIMIT 1",
@@ -308,8 +310,11 @@ def login_user(data: dict, previous_session_id: str | None) -> tuple[dict, str]:
         raise AuthError(401, "INVALID_CREDENTIALS", "로그인 정보가 틀립니다.")
     # 전달받은 ID를 재사용하지 않고 새 ID로 교체하여 세션 고정 공격을 방지한다.
     session_id = secrets.token_hex(16)
+    # PHP와 공유할 useremail/username을 PHP 세션 문자열로 만든다.
+    # php_session_encode()는 한글도 복원되도록 문자열 길이를 UTF-8 바이트 수로 기록한다.
     session_data = php_session_encode({"useremail": user["email"], "username": user["name"]})
     try:
+        # PHP도 같은 session:<ID> 키를 읽는다. SESSION_TTL은 3600초이다.
         r.setex(f"session:{session_id}", SESSION_TTL, session_data)
         if previous_session_id:
             r.delete(f"session:{previous_session_id}")
@@ -322,6 +327,7 @@ def login_user(data: dict, previous_session_id: str | None) -> tuple[dict, str]:
 
 
 def check_user(session_id: str | None) -> dict:
+    # GET /check: 쿠키에서 얻은 ID로 Redis를 조회하며, 없거나 만료된 세션은 401이다.
     if session_id is None:
         raise AuthError(401, "AUTH_REQUIRED", "로그인이 필요합니다.")
     try:
@@ -334,6 +340,7 @@ def check_user(session_id: str | None) -> dict:
         raise AuthError(401, "AUTH_REQUIRED", "로그인이 필요합니다.")
     try:
         values = php_session_decode(stored)
+        # 공유 세션의 사용자 필드를 검증하고 아래에서 DB 사용자 존재도 확인한다.
         email = normalized_email(values.get("useremail"))
         if not valid_name(values.get("username")):
             raise ValueError("Invalid session user")
@@ -347,6 +354,7 @@ def check_user(session_id: str | None) -> dict:
     if user is None:
         raise AuthError(401, "AUTH_REQUIRED", "로그인이 필요합니다.")
     return {"result": "ok", "msg": "세션 유지 중", "email": user["email"], "username": user["name"]}
+# [REPORT-CAPTURE-01 END]
 
 
 async def run_auth(function, *args):
@@ -354,7 +362,9 @@ async def run_auth(function, *args):
         return await run_in_threadpool(function, *args)
 
 
+# [REPORT-CAPTURE-02 START] GCTASKID 쿠키 보안 및 인증 요청 처리
 def set_session_cookie(response: JSONResponse, session_id: str) -> None:
+    # COOKIE_NAME은 GCTASKID이다. HttpOnly로 JS 접근을 막고 Secure는 환경 설정을 따른다.
     response.set_cookie(COOKIE_NAME, session_id, httponly=True, secure=COOKIE_SECURE,
                         samesite="lax", path="/")
 
@@ -373,6 +383,7 @@ async def register(request: Request):
 
 @app.post("/login")
 async def login(request: Request):
+    # JSON/폼 입력 검증 → 01번 로그인·Redis 저장 → 쿠키를 포함한 JSON 응답 순서이다.
     data = validated_input(await read_input(request))
     content, session_id = await run_auth(login_user, data, session_id_from(request))
     response = json_response(content)
@@ -382,7 +393,9 @@ async def login(request: Request):
 
 @app.get("/check")
 async def check_session(request: Request):
+    # 동일 쿠키의 ID 형식을 검사하고 01번 check_user()로 로그인 상태를 확인한다.
     return json_response(await run_auth(check_user, session_id_from(request)))
+# [REPORT-CAPTURE-02 END]
 
 
 @app.post("/logout")

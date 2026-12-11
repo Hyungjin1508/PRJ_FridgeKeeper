@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+// [REPORT-CAPTURE-03 START] FastAPI와 PHP의 Redis 세션 공유 및 사용자 복원
 final class FoodRedisSessionHandler implements SessionHandlerInterface
 {
     public function __construct(private Redis $redis) {}
@@ -10,6 +11,7 @@ final class FoodRedisSessionHandler implements SessionHandlerInterface
 
     public function read(string $id): string|false
     {
+        // FastAPI가 저장한 PHP 세션 문자열을 동일한 session:<ID> 키에서 읽는다.
         $data = $this->redis->get('session:' . $id);
         if ($data === false) {
             return '';
@@ -42,6 +44,7 @@ final class FoodRedisSessionHandler implements SessionHandlerInterface
 
 function fk_session_identity(): array
 {
+    // 별도 PHP 로그인을 만들지 않고 FastAPI가 발급한 동일 GCTASKID를 사용한다.
     $id = $_COOKIE['GCTASKID'] ?? null;
     if (!is_string($id) || preg_match('/\A[A-Za-z0-9,-]{22,128}\z/', $id) !== 1) {
         throw new FoodApiError(401, 'AUTH_REQUIRED', '로그인이 필요합니다.');
@@ -52,6 +55,7 @@ function fk_session_identity(): array
     }
     $redis->setOption(Redis::OPT_SERIALIZER, Redis::SERIALIZER_NONE);
     $redis->select(0); // FastAPI의 기존 Redis 기본 DB와 동일하다.
+    // Redis의 원문을 PHP 'php' 형식으로 복원한다. 01번 인코딩 형식과 대응한다.
     ini_set('session.serialize_handler', 'php');
     ini_set('session.use_only_cookies', '1');
     ini_set('session.use_trans_sid', '0');
@@ -62,9 +66,11 @@ function fk_session_identity(): array
                               'secure' => fk_cookie_secure()]);
     session_set_save_handler(new FoodRedisSessionHandler($redis), false);
     session_id($id);
+    // session_start()가 위 read()를 호출하고 결과를 $_SESSION으로 복원한다.
     if (!@session_start()) {
         throw new FoodApiError(401, 'AUTH_REQUIRED', '로그인이 필요합니다.');
     }
+    // CRUD 소유자는 클라이언트 입력이 아닌 이 공유 세션의 useremail로 결정한다.
     $email = $_SESSION['useremail'] ?? null;
     $name = $_SESSION['username'] ?? null;
     if (!is_string($email) || !is_string($name) || preg_match('//u', $email . $name) !== 1
@@ -81,3 +87,4 @@ function fk_session_identity(): array
     }
     return $identity;
 }
+// [REPORT-CAPTURE-03 END]

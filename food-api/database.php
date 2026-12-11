@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+// [REPORT-CAPTURE-04 START] 환경변수 기반 MySQL 연결 및 SQL 파라미터 바인딩
 function fk_db_connect(): mysqli
 {
     // 접속값은 실행 시 주입한다. 예외 메시지에 실제 설정값을 넣지 않는다.
@@ -28,6 +29,7 @@ function fk_db_connect(): mysqli
 
 function fk_statement(mysqli $connection, string $sql, array $params = []): mysqli_stmt
 {
+    // 05번 CRUD가 전달한 SQL과 입력값을 분리해 SQL Injection을 방지한다.
     $statement = $connection->prepare($sql);
     try {
         if ($params) {
@@ -45,6 +47,7 @@ function fk_statement(mysqli $connection, string $sql, array $params = []): mysq
         throw $error;
     }
 }
+// [REPORT-CAPTURE-04 END]
 
 function fk_rows(mysqli $connection, string $sql, array $params = []): array
 {
